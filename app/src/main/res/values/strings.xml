@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Jyot</string>
+    <string name="tile_label">Always on</string>
+    <string name="notif_label">Jyot: notification icons and music</string>
+</resources>

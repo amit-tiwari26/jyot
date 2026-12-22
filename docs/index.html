@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jyot: Always On Display for every Android phone</title>
+<meta name="description" content="Free, open source always-on display for Android phones without AMOLED. 24 clocks, no ads, no internet permission.">
+<meta property="og:title" content="Jyot: Always On Display for every Android phone">
+<meta property="og:image" content="img/icon.png">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face{font-family:Anek;src:url(fonts/medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Anek;src:url(fonts/bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Rozha;src:url(fonts/rozha.woff2) format("woff2");font-display:swap}
+:root{--base:#2a0e1d;--ink:#fff3e6;--soft:#fff3e6cc;--glow:#ffb13d;--on:#3a1206;--line:#ffffff38}
+*{box-sizing:border-box;margin:0}
+html{background:var(--base);scroll-behavior:smooth}
+body{font:500 1.0625rem/1.5 Anek,system-ui,sans-serif;color:var(--ink);overflow-x:hidden}
+#pool{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main,footer{max-width:1120px;margin:auto;padding-inline:20px}
+h1,h2{font-family:Rozha,serif;font-weight:400;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.7rem,7.2vw,5.4rem)}
+h2{font-size:clamp(2rem,4.4vw,3.1rem);margin-bottom:.35em}
+h3{font-size:1.2rem;font-weight:700;line-height:1.3}
+p{max-width:58ch;color:var(--soft);text-wrap:pretty}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--glow);outline-offset:4px;border-radius:12px}
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(24px,5vw,72px);align-items:center;min-height:min(100svh,860px);padding-block:48px}
+.brand{display:flex;align-items:center;gap:12px;font:400 1.6rem Rozha,serif;margin-bottom:clamp(28px,6vh,64px)}
+.brand img{width:44px;height:44px}
+.hero p{font-size:1.2rem;margin:22px 0 30px}
+.get{display:inline-block;background:var(--glow);color:var(--on);font-weight:700;font-size:1.15rem;text-decoration:none;padding:17px 30px 13px;border-radius:99px;transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+.get:hover{transform:scale(1.04)}.get:active{transform:scale(.96)}
+.fine{font-size:.98rem;margin-top:14px!important}
+.glass{border:1px solid var(--line);border-top-color:#ffffff8c;background:linear-gradient(160deg,#ffffff2b,#ffffff0d 45%,#ffffff17);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 22px #ffffff14}
+.phone{justify-self:center;width:min(100%,310px);padding:11px;border-radius:48px}
+.phone div{position:relative;aspect-ratio:9/17;border-radius:38px;overflow:hidden;background:#000}
+.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1s}
+.phone img.on{opacity:1}
+section{padding-block:clamp(44px,8vw,92px)}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:168px;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;margin:28px calc(50% - 50vw) 0;padding:4px max(20px,calc(50vw - 540px)) 16px;scrollbar-color:#ffffff59 transparent}
+.rail figure{scroll-snap-align:center}
+.rail img{display:block;width:168px;height:280px;border-radius:26px;background:#000}
+.rail figcaption{padding:9px 4px 0}
+.why{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:30px}
+.why>div{border-radius:30px;padding:26px 26px 22px;grid-column:span 2}
+.why>div.w{grid-column:span 4}
+.why p{margin-top:6px}
+ol{list-style:none;padding:0;margin-top:28px;display:grid;gap:22px;counter-reset:s}
+ol li{counter-increment:s;display:grid;grid-template-columns:52px 1fr;column-gap:14px}
+ol li:before{content:counter(s);font:400 2.4rem/1 Rozha,serif;color:var(--glow);grid-row:span 2}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:700;font-size:1.12rem}
+details p{margin-top:10px}
+footer{padding-block:28px 48px;color:var(--soft)}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:26px}.phone{width:230px}.why>div,.why>div.w{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<canvas id="pool" aria-hidden="true"></canvas>
+<main>
+<div class="hero">
+  <div>
+    <div class="brand"><img src="img/icon.png" alt="">Jyot</div>
+    <h1>Always-on display, even without AMOLED</h1>
+    <p>Lock your phone and the clock stays lit. Jyot is made for LCD and budget Android phones that never got the option in Settings.</p>
+    <a class="get" href="https://github.com/amit-tiwari26/jyot/releases/latest/download/Jyot.apk">Download for Android</a>
+    <p class="fine">Free, about 2 MB, Android 5 and newer.</p>
+  </div>
+  <div class="phone glass"><div id="show"><img class="on" src="img/diya.webp" alt="The Diya clock: a flame above the time"><img src="img/rangoli.webp" alt=""><img src="img/pillar.webp" alt=""><img src="img/drop.webp" alt=""><img src="img/chaand.webp" alt=""></div></div>
+</div>
+<section>
+  <h2>24 clocks, drawn for Jyot</h2>
+  <p>Twelve colours, any size, top, middle or bottom. Turn on Hindi numerals and even the date changes.</p>
+  <div class="rail" id="rail" tabindex="0" aria-label="Clock designs"></div>
+</section>
+<section>
+  <h2>What it does to your phone</h2>
+  <div class="why">
+    <div class="glass w"><h3>It cannot show ads</h3><p>Jyot does not ask for internet permission. It has no way to load an ad or send anything out, and you can check that in App info.</p></div>
+    <div class="glass"><h3>Dark in your pocket</h3><p>Cover the sensor or put the phone face down and the backlight goes fully off.</p></div>
+    <div class="glass"><h3>Your lock stays locked</h3><p>The clock waits for your PIN lock to engage before it appears.</p></div>
+    <div class="glass w"><h3>Honest about battery</h3><p>An LCD keeps its backlight on, so always-on costs more there than on AMOLED. Jyot runs very dim, stops at 15% by default, can switch off on a timer or overnight, and measures the real cost on your own phone.</p></div>
+  </div>
+</section>
+<section>
+  <h2>Set it up</h2>
+  <ol>
+    <li><h3>Install the file you downloaded</h3><p>Your browser may ask to allow installs from this source. That is normal for apps outside the Play Store.</p></li>
+    <li><h3>Turn it on and allow what it lists</h3><p>If "Display over other apps" is greyed out, open App info for Jyot, tap the three dots, then Allow restricted settings.</p></li>
+    <li><h3>Follow the step for your brand</h3><p>Xiaomi, vivo, OPPO, realme, Tecno, Infinix, Samsung and others hide extra switches. Jyot tells you which ones and opens the screen where it can.</p></li>
+    <li><h3>Lock your phone</h3><p>Double tap or swipe up on the clock when you want your phone back.</p></li>
+  </ol>
+</section>
+<section>
+  <h2>Questions</h2>
+  <details><summary>Will it work on my phone?</summary><p>It is built for Android 5 and newer, on LCD or AMOLED. Some makers block background apps hard. If yours does, Jyot notices and shows you which switch to change.</p></details>
+  <details><summary>Is there an iPhone version?</summary><p>No. Apple does not let any app show a clock after the iPhone is locked.</p></details>
+  <details><summary>Can it see my messages?</summary><p>Only if you allow notification access, and then it uses just the app icons and the name of the song playing. It works without that access too.</p></details>
+</section>
+</main>
+<footer><a href="https://github.com/amit-tiwari26/jyot">Source code on GitHub</a>, MIT licence.</footer>
+<script>
+const names={diya:"Diya",pillar:"Pillar",drop:"Boond",hair:"Hairline",ghadi:"Ghadi",ank:"Ank",chaand:"Chaand",rangoli:"Rangoli",outline:"Outline",words:"Spoken",bol:"Bol",arena:"Arena",orbit:"Orbit",platform:"Platform",tower:"Sideways",suraj:"Suraj",tuner:"Tuner",segment:"Segment",month:"Month",dots:"Dotwork",tube:"Tube",likha:"Likha",edge:"Kinara"};
+rail.innerHTML=Object.entries(names).map(([k,n])=>`<figure><img loading="lazy" width="168" height="280" src="img/${k}.webp" alt="${n} clock"><figcaption>${n}</figcaption></figure>`).join("");
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches,im=[...show.children];let n=0;
+if(!still)setInterval(()=>{im[n].classList.remove("on");n=(n+1)%im.length;im[n].classList.add("on")},3200);
+// The same liquid as the app: a few soft pools painted tiny, then stretched.
+const c=pool.getContext("2d"),P=[["#e8641e",.12,.08,.85],["#b3203a",.95,.32,.8],["#6a1650",.3,.55,.95],["#0f5e63",.92,.8,.75],["#f29a2e",.06,.97,.6]];
+pool.width=96;pool.height=120;
+function paint(t){c.fillStyle="#2a0e1d";c.fillRect(0,0,96,120);P.forEach(([k,x,y,r],i)=>{const X=(x+Math.sin(t*.2+i*2)*.13)*96,Y=(y+Math.cos(t*.16+i)*.08)*120,g=c.createRadialGradient(X,Y,0,X,Y,r*80);g.addColorStop(0,k+"e6");g.addColorStop(.45,k+"80");g.addColorStop(1,k+"00");c.fillStyle=g;c.fillRect(0,0,96,120)})}
+paint(3);let last=0;if(!still)requestAnimationFrame(function f(t){if(t-last>40){last=t;paint(3+t/1000)}requestAnimationFrame(f)});
+</script>
+</body>
+</html>

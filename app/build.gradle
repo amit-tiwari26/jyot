@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+// The signing key lives outside the repo. Without it, release builds are simply unsigned.
+def keyFile = new File(System.getProperty('user.home'), 'jyot-keys/keystore.properties')
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'app.jyot.aod'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.jyot.aod'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile new File(keyFile.parentFile, keys['storeFile'])
+            storePassword keys['storePassword']
+            keyAlias keys['keyAlias']
+            keyPassword keys['keyPassword']
+            enableV1Signing true
+            enableV2Signing true
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keyFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress 'ttf' }
+    lint { abortOnError true; checkReleaseBuilds false }
+}
