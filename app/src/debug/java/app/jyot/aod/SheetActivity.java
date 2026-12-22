@@ -30,7 +30,6 @@ public class SheetActivity extends Activity {
             int[] p = Faces.COLORS[getIntent().getIntExtra("color", -1) < 0 ? i % Faces.COLORS.length : getIntent().getIntExtra("color", 0)];
             f.at.a = p[0]; f.at.b = p[1];
             f.at.batt = getIntent().getIntExtra("batt", 72); f.at.charging = false;
-            f.at.song = i == 0 ? "Sample song title  ·  Sample artist name" : null;
             f.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
             f.layout(0, 0, w, h);
             c.save();

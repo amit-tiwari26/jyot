@@ -25,10 +25,11 @@ import java.util.Calendar;
 /**
  * Stays alive while always-on is enabled and opens the clock each time the screen goes off.
  *
- * Two independent routes are used because phone makers block different ones:
+ * Three routes are used because phone makers block different ones:
  *   1. startActivity(), allowed in the background by the "display over other apps" permission;
- *   2. a full-screen notification, the route alarm apps use.
- * If neither shows up, the block is recorded so the app can tell the user how to fix it.
+ *   2. a full-screen notification, the route alarm apps use;
+ *   3. lighting the screen first and opening the clock then, for phones that refuse while it is off.
+ * The third is remembered when it works. If none does, the block is recorded so the app can tell the user how to fix it.
  */
 public class AodService extends Service {
     static final int ID_KEEP = 1, ID_SHOW = 2;
@@ -41,6 +42,8 @@ public class AodService extends Service {
     private KeyguardManager km;
     private PowerManager.WakeLock cpu;
     private long offAt;
+    /** True while we light the screen ourselves, so that is not mistaken for the user waking the phone. */
+    private boolean lighting;
 
     static void sync(Context c) {
         Intent i = new Intent(c, AodService.class);
@@ -122,7 +125,7 @@ public class AodService extends Service {
                 AodActivity v = AodActivity.current;
                 // With no lock screen set, Android sends this every time the screen lights, including for us.
                 if (v != null && !v.preview && v.overLock) v.leave();
-            } else if (AodActivity.current == null) cancelLaunch(); // the user woke the phone first
+            } else if (AodActivity.current == null && !lighting) cancelLaunch(); // the user woke the phone first
         }
     };
 
@@ -140,9 +143,13 @@ public class AodService extends Service {
             v.leave();
             // Power pressed on top of the clock: behave like a real always-on display and open the
             // lock screen, unless the user prefers that press to switch the screen fully off.
-            if (wasLit && P.i(P.POWER, 0) == 0) h.postDelayed(this::wake, 120);
+            if (wasLit && P.i(P.POWER, 0) == 0) {
+                cpu.acquire(3000); // or the processor may sleep before the wake below runs
+                h.postDelayed(this::wake, 120);
+            }
             return;
         }
+        if (lighting) return; // the check that follows lighting decides
         if (!shouldShow(this)) { App.log("not now: a rule says no"); return; }
         cancelLaunch();
         offAt = SystemClock.elapsedRealtime();
@@ -188,28 +195,65 @@ public class AodService extends Service {
 
     private void launch() {
         App.log("launching");
+        if (P.b(P.WAKE_FIRST, false)) { wakeThenOpen(); return; }
         if (canOverlay(this)) {
-            try { startActivity(aod(this)); } catch (RuntimeException e) { android.util.Log.w("Jyot", "direct launch failed", e); }
-            h.postDelayed(() -> { if (missing()) { fullScreen(); verdict(); } }, 1800);
+            direct();
+            h.postDelayed(() -> { if (missing()) { fullScreen(); verdict(); } else done(); }, 1800);
         } else {
             fullScreen();
             verdict();
         }
     }
 
-    private boolean missing() { return AodActivity.current == null && !pm.isInteractive(); }
+    private void direct() {
+        if (App.simulateBlock() && !pm.isInteractive()) return;
+        try { startActivity(aod(this)); } catch (RuntimeException e) { android.util.Log.w("Jyot", "direct launch failed", e); }
+    }
+
+    /** Nothing on screen, whether the clock never opened or opened behind a dark screen. */
+    private boolean missing() {
+        AodActivity v = AodActivity.current;
+        return !pm.isInteractive() && (v == null || v.lit);
+    }
 
     private void verdict() {
         h.postDelayed(() -> {
-            if (missing()) { App.log("blocked"); P.set(P.BLOCKED, true); }
-            clearShow();
-            if (cpu.isHeld()) cpu.release();
-        }, 3000);
+            if (!missing()) done();
+            // After one failure this route rests until the user changes a setting, so a phone
+            // that blocks everything does not light up for nothing at every lock.
+            else if (P.b(P.WAKE_FAILED, false)) { App.log("blocked"); P.set(P.BLOCKED, true); done(); }
+            else wakeThenOpen();
+        }, 1800);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void wakeThenOpen() {
+        App.log("lighting the screen first");
+        clearShow();
+        lighting = true;
+        try {
+            pm.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "jyot:open").acquire(2500);
+        } catch (RuntimeException e) { android.util.Log.w("Jyot", "wake failed", e); }
+        h.postDelayed(() -> { if (AodActivity.current == null) direct(); }, 250);
+        h.postDelayed(() -> {
+            lighting = false;
+            boolean ok = AodActivity.current != null;
+            App.log("after lighting: " + (ok ? "clock is up" : "blocked"));
+            P.set(P.WAKE_FIRST, ok);
+            P.set(P.WAKE_FAILED, !ok);
+            P.set(P.BLOCKED, !ok);
+            done();
+        }, 2200);
+    }
+
+    private void done() {
+        clearShow();
+        if (cpu.isHeld()) cpu.release();
     }
 
     private void fullScreen() {
         App.log("full-screen route");
-        if (!canFullScreen(this)) return;
+        if (!canFullScreen(this) || App.simulateBlock()) return;
         PendingIntent pi = PendingIntent.getActivity(this, 1, aod(this), immutable() | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = builder(CH_SHOW).setSmallIcon(R.drawable.ic_flame).setContentTitle("Always-on clock")
                 .setCategory(Notification.CATEGORY_ALARM).setFullScreenIntent(pi, true).setAutoCancel(true).build();

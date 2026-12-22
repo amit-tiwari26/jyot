@@ -1,13 +1,10 @@
 package app.jyot.aod;
 
 import android.content.Context;
-import android.graphics.drawable.Drawable;
 import android.text.format.DateFormat;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 
 /** Everything a clock face may show at one instant, plus the user's style. */
@@ -15,8 +12,7 @@ final class Moment {
     Calendar cal;
     int h, m, s, batt;
     boolean charging, h24, nagari, seconds;
-    String hh, mm, ss, date, dateHi, song, text;
-    List<Drawable> icons = new ArrayList<>();
+    String hh, mm, ss, date, dateHi, text;
     int a, b; // accent pair
     boolean showDate, showBatt;
 
@@ -44,10 +40,6 @@ final class Moment {
         t.text = P.s(P.TEXT, "");
         int[] pair = Faces.COLORS[Math.max(0, Math.min(Faces.COLORS.length - 1, P.i(P.COLOR, 0)))];
         t.a = pair[0]; t.b = pair[1];
-        if (!sample) {
-            if (P.b(P.NOTIF, true)) t.icons = NotifService.icons;
-            if (P.b(P.MUSIC, true)) t.song = NotifService.song;
-        }
         return t;
     }
 

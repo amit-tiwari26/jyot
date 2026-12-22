@@ -7,15 +7,11 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 import java.io.File;
-import java.util.List;
 
-/** Draws one clock face with its date, battery and notification lines. Used by the real AOD and every preview. */
+/** Draws one clock face with its date and battery lines. Used by the real AOD and every preview. */
 public class FaceView extends View {
     String fixed;          // a face id, or null for the user's current choice
     boolean live;          // true only on the real always-on screen
@@ -101,28 +97,6 @@ public class FaceView extends View {
             if (h > 0) h += 10;
             if (draw) battery(t, y + h);
             h += 16;
-        }
-        List<Drawable> ic = t.icons;
-        if (ic != null && !ic.isEmpty()) {
-            h += 18;
-            int n = Math.min(6, ic.size());
-            boolean more = ic.size() > 6;
-            float x = 180 - (n * 18 + (n - 1) * 14 + (more ? 32 : 0)) / 2f;
-            if (draw) {
-                for (int i = 0; i < n; i++, x += 32) {
-                    Drawable d = ic.get(i);
-                    d.setColorFilter(new PorterDuffColorFilter(0xCCFFFFFF, PorterDuff.Mode.SRC_IN));
-                    d.setBounds(Math.round(x), Math.round(y + h), Math.round(x) + 18, Math.round(y + h) + 18);
-                    d.draw(p.c);
-                }
-                if (more) p.text("+" + (ic.size() - 6), x + 9, y + h + 14, 14, Type.medium, soft, Paint.Align.CENTER);
-            }
-            h += 18;
-        }
-        if (t.song != null) {
-            h += 16;
-            if (draw) p.clip("♪  " + t.song, 180, y + h + 13, 14, 270, Type.medium, soft);
-            h += 18;
         }
         return h;
     }

@@ -1,5 +1,6 @@
 package app.jyot.aod;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
@@ -39,6 +40,9 @@ public class AodActivity extends Activity implements SensorEventListener {
     private GestureDetector taps;
     private SensorManager sensors;
     private float lightFactor = 1f;
+    /** 0 while freshly opened and clear, 1 once dimmed. */
+    private float dim;
+    private ValueAnimator dimming;
     private long startAt;
     private int startBatt;
     private boolean plugged, stopped;
@@ -98,21 +102,32 @@ public class AodActivity extends Activity implements SensorEventListener {
         int[] bt = AodService.battery(this);
         startBatt = bt[0];
         plugged = bt[1] == 1;
-        bright();
         h.removeCallbacksAndMessages(null);
+        if (dimming != null) dimming.cancel();
+        int after = P.dimAfter();
+        dim = after == 0 ? 1 : 0;
+        bright();
+        if (after > 0) h.postDelayed(this::fade, after * 1000L);
         int timer = P.i(P.TIMER, 0);
         if (!preview && timer > 0) h.postDelayed(this::sleep, timer * 60_000L);
         AodService.clearShow(this);
-        if (!preview) P.set(P.BLOCKED, false);
+        if (!preview) { P.set(P.BLOCKED, false); P.set(P.WAKE_FAILED, false); }
         P.set(P.SEEN, P.b(P.SEEN, false) || !preview);
     }
 
     /** A gentle curve: the lower half of the slider covers only the darkest levels. */
     static float level(int percent) { float x = percent / 100f; return Math.max(0.01f, x * x * 0.7f + 0.01f); }
 
+    private void fade() {
+        dimming = ValueAnimator.ofFloat(0, 1).setDuration(1600);
+        dimming.addUpdateListener(v -> { dim = (float) v.getAnimatedValue(); if (lit) bright(); });
+        dimming.start();
+    }
+
     private void bright() {
+        float want = level(P.brightOpen()) + (level(P.bright()) - level(P.brightOpen())) * dim;
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = lit ? Math.max(0.01f, Math.min(1f, level(P.bright()) * lightFactor)) : 0.01f;
+        lp.screenBrightness = lit ? Math.max(0.01f, Math.min(1f, want * lightFactor)) : 0.01f;
         getWindow().setAttributes(lp);
     }
 
@@ -150,7 +165,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         f.addAction(Intent.ACTION_BATTERY_CHANGED);
         registerReceiver(tick, f);
-        NotifService.watch = face::refresh;
         Sensor l = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
         if (l != null && P.b(P.AUTODIM, true)) sensors.registerListener(this, l, SensorManager.SENSOR_DELAY_NORMAL);
         face.refresh();
@@ -169,7 +183,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         super.onStop();
         stopped = true;
         try { unregisterReceiver(tick); } catch (IllegalArgumentException ignored) { }
-        NotifService.watch = null;
         if (sensors != null) sensors.unregisterListener(this);
         if (pocket != null) { if (pocket.isHeld()) pocket.release(); pocket = null; }
         // A call, an alarm or the camera has taken over. A brief stop while the screen is still
@@ -212,6 +225,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         if (isFinishing()) return;
         App.log("clock leaves");
         if (!preview) record();
+        if (dimming != null) dimming.cancel();
         h.removeCallbacksAndMessages(null);
         finish();
         overridePendingTransition(0, 0);

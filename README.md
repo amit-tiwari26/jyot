@@ -11,8 +11,9 @@ Always-on display for Android phones that do not have one, including LCD and bud
 ## What you get
 
 - 24 original clocks in 12 colours, with size, position, seconds and Hindi numerals
-- Date, battery, notification icons and the song playing
+- Date and battery under the clock
 - Your own words or photo behind the time
+- Opens bright, then dims after 30 seconds, 5 minutes, 10 minutes or never
 - Liquid glass interface with 7 themes. It adjusts its effects to the phone's strength
 - Stops at low battery, on a timer, during quiet hours, or when the phone is in a pocket
 
@@ -24,12 +25,12 @@ Always-on display for Android phones that do not have one, including LCD and bud
 
 ## Battery
 
-An LCD keeps its backlight on, so an always-on clock costs more there than on AMOLED. Keep the clock brightness low. After an hour of use off the charger, the Home screen shows the cost measured on your phone.
+An LCD keeps its backlight on, so an always-on clock costs more there than on AMOLED. Let the clock dim soon and keep its dimmed brightness low. After an hour of use off the charger, the Home screen shows the cost measured on your phone.
 
 ## Limits
 
 - The clock is a very dim screen above the lock screen, not the hardware mode AMOLED phones have.
-- Some makers stop background apps. Jyot detects a blocked launch and points to the switch to change.
+- Some makers stop background apps. Jyot tries three ways to open, and if all are blocked it shows the steps for your phone's brand.
 - iPhone is not possible: Apple does not let apps draw on a locked screen.
 
 ## Build

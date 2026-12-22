@@ -37,8 +37,11 @@ final class Setup {
             }));
         if (Build.VERSION.SDK_INT >= 23)
             l.add(new Step("Run without battery limits", "Stops the phone from closing Jyot overnight.", unlimited(a), true, () -> battery(a)));
+        if (Build.VERSION.SDK_INT >= 34 && !((NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent())
+            l.add(new Step("Full-screen notifications", "A second way for the clock to open when the phone blocks the first.", false, true, () -> open(a,
+                    new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg(a)), new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()))));
         String[] m = maker();
-        if (m != null) l.add(new Step(m[0], m[1], P.b(P.OEM_DONE, false), false, () -> { P.set(P.OEM_DONE, true); maker(a); }));
+        if (m != null) l.add(new Step(m[0], m[1], P.b(P.OEM_DONE, false) && !P.b(P.BLOCKED, false), false, () -> { P.set(P.OEM_DONE, true); maker(a); }));
         return l;
     }
 
@@ -62,18 +65,24 @@ final class Setup {
 
     static Uri pkg(Context c) { return Uri.parse("package:" + c.getPackageName()); }
 
-    private static String brand() { return (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT); }
+    private static String steps(String... s) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length; i++) b.append(i == 0 ? "" : "\n").append(i + 1).append(". ").append(s[i]);
+        return b.toString();
+    }
+
+    private static String brand() { return BuildConfig.DEBUG && !P.s("simBrand", "").isEmpty() ? P.s("simBrand", "") : (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT); }
     private static boolean is(String... n) { String b = brand(); for (String s : n) if (b.contains(s)) return true; return false; }
 
     /** {title, instructions} for makers that add their own switches, otherwise null. */
     static String[] maker() {
-        if (is("xiaomi", "redmi", "poco")) return new String[]{"Xiaomi, Redmi and POCO switches", "Under Other permissions, allow \"Show on Lock screen\" and \"Display pop-up windows while running in the background\". Also turn on Autostart."};
-        if (is("vivo", "iqoo")) return new String[]{"vivo and iQOO switches", "In Permissions, allow \"Display on lock screen\", \"Background pop-ups\" and Autostart."};
-        if (is("oppo", "realme", "oneplus")) return new String[]{"OPPO, realme and OnePlus switches", "In App info, turn on Auto launch. Under Battery usage, allow background activity."};
-        if (is("tecno", "infinix", "itel")) return new String[]{"Tecno, Infinix and itel switches", "Turn on Auto-start for Jyot in Phone Master, and allow it to run in the background."};
-        if (is("samsung")) return new String[]{"Samsung sleeping apps", "Under Battery, Background usage limits, add Jyot to \"Never auto sleeping apps\"."};
-        if (is("huawei", "honor")) return new String[]{"Huawei and HONOR switches", "In App launch, manage Jyot manually and allow all three options."};
-        if (is("asus", "lava", "micromax", "lenovo", "meizu", "nubia", "zte")) return new String[]{"Auto-start", "If your phone has an Auto-start list, turn Jyot on in it."};
+        if (is("xiaomi", "redmi", "poco")) return new String[]{"Xiaomi, Redmi and POCO steps", steps("In Other permissions, allow Show on Lock screen.", "There too, allow Display pop-up windows while running in the background.", "In App info, turn on Autostart.", "Set Battery saver to No restrictions.")};
+        if (is("vivo", "iqoo")) return new String[]{"vivo and iQOO steps", steps("In Permissions, allow Display on lock screen.", "There too, allow Background pop-ups and Autostart.", "In Settings, Battery, allow high background power use for Jyot.")};
+        if (is("oppo", "realme", "oneplus")) return new String[]{"OPPO, realme and OnePlus steps", steps("Tap Open, then Battery usage.", "Turn on Allow auto launch and Allow background activity.", "Go back and open Permissions. If you see Display on lock screen or Floating windows, allow them.", "In recent apps, tap the menu on Jyot and choose Lock.")};
+        if (is("tecno", "infinix", "itel")) return new String[]{"Tecno, Infinix and itel steps", steps("In Phone Master, turn on Auto-start for Jyot.", "In App info, Battery, allow background use.")};
+        if (is("samsung")) return new String[]{"Samsung steps", steps("In Settings, Battery, open Background usage limits.", "Open Never auto sleeping apps and add Jyot.", "If the phone has its own Always On Display, turn that off.")};
+        if (is("huawei", "honor")) return new String[]{"Huawei and HONOR steps", steps("In App launch, switch Jyot to manual.", "Allow all three options.")};
+        if (is("asus", "lava", "micromax", "lenovo", "meizu", "nubia", "zte", "motorola", "nokia", "hmd")) return new String[]{"Background use", steps("In App info, Battery, choose Unrestricted.", "If your phone has an Auto-start list, turn Jyot on in it.")};
         return null;
     }
 

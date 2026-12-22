@@ -10,12 +10,13 @@ final class P {
     static void init(Context c) { sp = c.getSharedPreferences("jyot", Context.MODE_PRIVATE); }
 
     static final String ON = "on", FACE = "face", COLOR = "color", SIZE = "size", POS = "pos",
-            DATE = "date", BATT = "batt", NOTIF = "notif", MUSIC = "music", SECONDS = "seconds",
+            DATE = "date", BATT = "batt", SECONDS = "seconds",
             CLOCK = "clock24", NAGARI = "nagari", TEXT = "text", BRIGHT = "bright", AUTODIM = "autodim",
             TIMER = "timer", CHARGE_ONLY = "chargeOnly", NIGHT = "night", NIGHT_FROM = "nightFrom",
             NIGHT_TO = "nightTo", MIN_BATT = "minBatt", POCKET = "pocket", WAKE = "wake", POWER = "power",
             THEME = "theme", GLASS = "glass", OEM_DONE = "oemDone", BLOCKED = "blocked",
-            SLOW_LOCK = "slowLock", S_MIN = "sessMin", S_DROP = "sessDrop", SEEN = "seen", WELCOMED = "welcomed";
+            SLOW_LOCK = "slowLock", S_MIN = "sessMin", S_DROP = "sessDrop", SEEN = "seen",
+            WAKE_FIRST = "wakeFirst", WAKE_FAILED = "wakeFailed", DIM_AFTER = "dimAfter", BRIGHT_OPEN = "brightOpen", WELCOMED = "welcomed";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
     static int i(String k, int d) { return sp.getInt(k, d); }
@@ -25,7 +26,13 @@ final class P {
     static void set(String k, String v) { sp.edit().putString(k, v).apply(); }
 
     static boolean on() { return b(ON, false); }
+    /** After dimming, and before it. */
     static int bright() { return i(BRIGHT, 12); }
+    static int brightOpen() { return i(BRIGHT_OPEN, 65); }
+
+    /** Seconds until the clock dims, matching the choices on the Home screen. Negative means never. */
+    static final int[] DIM = {0, 30, 300, 600, -1};
+    static int dimAfter() { return DIM[Math.max(0, Math.min(DIM.length - 1, i(DIM_AFTER, 1)))]; }
 
     /** True while the quiet hours the user picked are running. Handles ranges that cross midnight. */
     static boolean inNight(int minuteOfDay) {

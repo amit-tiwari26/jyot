@@ -244,7 +244,7 @@ public class MainActivity extends Activity {
         Ui.top(hero, 16);
         c.addView(hero);
 
-        if (on && P.b(P.BLOCKED, false)) warn(c, "Your phone blocked the clock", "The screen went off, but the phone did not let Jyot open. The switches below fix this on almost every phone.");
+        if (on && P.b(P.BLOCKED, false)) warn(c, "Your phone blocked the clock", "The screen went off, but this phone does not let new apps open over the lock screen until you allow it. Do the steps below once, then lock your phone to test. This message goes away when the clock appears.");
         if (on && P.b(P.SLOW_LOCK, false)) {
             Ui.Pane p = warn(c, "Your phone locks too slowly", "Jyot waits for the phone to lock, so nobody can get in behind the clock. In Security, open the settings beside Screen lock and set \"Lock after screen timeout\" to Immediately.");
             p.addView(Ui.button(this, "Open security settings", true, () -> Setup.open(this, new Intent(Settings.ACTION_SECURITY_SETTINGS))), margin(Ui.lp(-1, -2, 0), 16));
@@ -252,9 +252,19 @@ public class MainActivity extends Activity {
         if (!ready || P.b(P.BLOCKED, false) || Setup.maker() != null && !P.b(P.OEM_DONE, false)) setup(c, ready ? "One more thing" : "Finish setup");
 
         Ui.Pane br = Ui.card(this);
-        br.addView(head("Clock brightness"));
-        br.addView(body("Lower saves battery. LCD screens keep their backlight on, so this matters most."), margin(Ui.lp(-1, -2, 0), 6));
-        br.addView(new Ui.Slide(this, "Clock brightness", 1, 100, P.bright(), v -> P.set(P.BRIGHT, v)), margin(Ui.lp(-1, -2, 0), 8));
+        br.addView(head("Dim after"));
+        br.addView(body("The clock opens bright, then dims to save battery."), margin(Ui.lp(-1, -2, 0), 6));
+        LinearLayout low = Ui.col(this);
+        TextView never = body("On an LCD, a clock that never dims uses noticeably more battery.");
+        Runnable show = () -> { int d = P.dimAfter(); low.setVisibility(d < 0 ? View.GONE : View.VISIBLE); never.setVisibility(d < 0 ? View.VISIBLE : View.GONE); };
+        br.addView(new Ui.Seg(this, new String[]{"At once", "30 sec", "5 min", "10 min", "Never"}, P.i(P.DIM_AFTER, 1), i -> { P.set(P.DIM_AFTER, i); show.run(); }), margin(Ui.lp(-1, -2, 0), 12));
+        br.addView(never, margin(Ui.lp(-1, -2, 0), 10));
+        br.addView(head("Brightness when it opens"), margin(Ui.lp(-1, -2, 0), 20));
+        br.addView(new Ui.Slide(this, "Brightness when it opens", 1, 100, P.brightOpen(), v -> P.set(P.BRIGHT_OPEN, v)), margin(Ui.lp(-1, -2, 0), 4));
+        low.addView(head("Brightness after dimming"));
+        low.addView(new Ui.Slide(this, "Brightness after dimming", 1, 100, P.bright(), v -> P.set(P.BRIGHT, v)), margin(Ui.lp(-1, -2, 0), 4));
+        br.addView(low, margin(Ui.lp(-1, -2, 0), 14));
+        show.run();
         Ui.top(br, 16);
         c.addView(br);
 
@@ -294,9 +304,9 @@ public class MainActivity extends Activity {
             r.addView(tx, Ui.lp(0, -2, 1));
             if (s.done && s.needed) r.addView(new Tick(this), Ui.lp(Ui.dp(28), Ui.dp(28), 0));
             else {
-                Ui.Pane b = Ui.button(this, s.done ? "Open" : "Allow", !s.done, s.go);
+                Ui.Pane b = Ui.button(this, s.done || !s.needed ? "Open" : "Allow", !s.done, () -> { P.set(P.WAKE_FAILED, false); s.go.run(); });
                 b.setMinimumHeight(Ui.dp(44));
-                b.setContentDescription("Allow " + s.title);
+                b.setContentDescription("Open " + s.title);
                 LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0);
                 q.leftMargin = Ui.dp(14);
                 r.addView(b, q);
@@ -471,12 +481,6 @@ public class MainActivity extends Activity {
         toggle(sh, "Battery", null, P.BATT, true, null);
         toggle(sh, "Seconds", "On clocks that have them. Uses a little more battery.", P.SECONDS, false, null);
         toggle(sh, "हिन्दी अंक", "Hindi numerals and dates, like १०:४५", P.NAGARI, false, null);
-        toggle(sh, "Notification icons", "Icons only, never the message", P.NOTIF, true, this::listener);
-        toggle(sh, "Song playing", null, P.MUSIC, true, this::listener);
-        if (!NotifService.allowed(this)) {
-            sh.addView(body("Icons and songs need notification access. Jyot has no internet permission, so nothing it sees can leave your phone."), margin(Ui.lp(-1, -2, 0), 14));
-            sh.addView(Ui.button(this, "Allow notification access", true, this::askListener), margin(Ui.lp(-1, -2, 0), 14));
-        }
         Ui.top(sh, 16);
         c.addView(sh);
 
@@ -523,8 +527,6 @@ public class MainActivity extends Activity {
         return new Ui.Seg(this, names, Math.min(names.length - 1, P.i(key, def)), i -> { P.set(key, i); redraw(); });
     }
 
-    private void listener() { if (!NotifService.allowed(this)) askListener(); }
-    private void askListener() { Setup.open(this, new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
 
     private void toggle(LinearLayout to, String name, String sub, String key, boolean def, Runnable onEnable) {
         LinearLayout r = Ui.row(this), tx = Ui.col(this);
