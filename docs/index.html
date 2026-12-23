@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jyot: always-on display for LCD and budget Android phones</title>
-<meta name="description" content="Free, open source always-on display for Android phones without AMOLED. 24 clocks, no ads, no internet permission.">
+<meta name="description" content="Free, open source always-on display for Android phones without AMOLED. 29 clocks, build your own depth clock from a photo, no ads, no internet permission.">
 <meta property="og:title" content="Jyot: always-on display for LCD and budget Android phones">
 <meta property="og:image" content="img/icon.png">
 <link rel="icon" href="img/icon.png">
@@ -34,7 +34,7 @@ a{color:inherit}
 .fine{font-size:.98rem;margin-top:14px!important}
 .glass{border:1px solid var(--line);border-top-color:#ffffff8c;background:linear-gradient(160deg,#ffffff2b,#ffffff0d 45%,#ffffff17);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 22px #ffffff14}
 .phone{justify-self:center;width:min(100%,310px);padding:11px;border-radius:48px}
-.phone div{position:relative;aspect-ratio:9/17;border-radius:38px;overflow:hidden;background:#000}
+.phone div{position:relative;aspect-ratio:3/5;border-radius:38px;overflow:hidden;background:#000}
 .phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1s}
 .phone img.on{opacity:1}
 section{padding-block:clamp(44px,8vw,92px)}
@@ -46,6 +46,12 @@ section{padding-block:clamp(44px,8vw,92px)}
 .why>div{border-radius:30px;padding:26px 26px 22px;grid-column:span 2}
 .why>div.w{grid-column:span 4}
 .why p{margin-top:6px}
+.deep{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.deep img{display:block;width:100%;height:auto;border-radius:26px}
+.deep figcaption{padding:9px 4px 0}
+.make{border-radius:30px;padding:26px 26px 22px;margin-top:18px}.make p{margin-top:6px}
+.open{display:grid;grid-template-columns:270px 1fr;gap:clamp(24px,6vw,88px);align-items:center}
+.open img{border-radius:34px;padding:8px;width:100%;height:auto}
 ol{list-style:none;padding:0;margin-top:28px;display:grid;gap:22px;counter-reset:s}
 ol li{counter-increment:s;display:grid;grid-template-columns:52px 1fr;column-gap:14px}
 ol li:before{content:counter(s);font:400 2.4rem/1 Rozha,serif;color:var(--glow);grid-row:span 2}
@@ -53,7 +59,7 @@ details{border-bottom:1px solid var(--line);padding:18px 0}
 summary{cursor:pointer;font-weight:700;font-size:1.12rem}
 details p{margin-top:10px}
 footer{padding-block:28px 48px;color:var(--soft)}
-@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:26px}.phone{width:230px}.why>div,.why>div.w{grid-column:1/-1}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:26px}.phone{width:230px}.deep{grid-template-columns:1fr 1fr}.open{grid-template-columns:1fr}.open img{width:210px;justify-self:center}.why>div,.why>div.w{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -66,12 +72,27 @@ footer{padding-block:28px 48px;color:var(--soft)}
     <h1><span style="white-space:nowrap">Always-on</span> display, even without AMOLED</h1>
     <p>Lock your phone and the clock stays lit. Jyot is made for LCD and budget Android phones that never got the option in Settings.</p>
     <a class="get" href="https://github.com/amit-tiwari26/jyot/releases/latest/download/Jyot.apk">Download for Android</a>
-    <p class="fine">Free, about 2 MB, Android 5 and newer.</p>
+    <p class="fine">Free, 3 MB, Android 5 and newer. <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amit-tiwari26/jyot">Get updates through Obtainium</a></p>
   </div>
-  <div class="phone glass"><div id="show"><img class="on" src="img/diya.webp" alt="The Diya clock: a flame above the time"><img src="img/rangoli.webp" alt=""><img src="img/pillar.webp" alt=""><img src="img/drop.webp" alt=""><img src="img/chaand.webp" alt=""></div></div>
+  <div class="phone glass"><div id="show"><img class="on" src="img/kamal.webp" alt="The Kamal clock: the time above a glowing lotus lamp"><img src="img/ghat.webp" alt=""><img src="img/rangoli.webp" alt=""><img src="img/pillar.webp" alt=""><img src="img/himalaya.webp" alt=""><img src="img/diya.webp" alt=""></div></div>
 </div>
 <section>
-  <h2>24 clocks, drawn for Jyot</h2>
+  <h2>The time stands behind something real</h2>
+  <p>Four scenes come drawn in. Or pick any photo: Jyot lifts out the person, pet or thing, and places the time behind it.</p>
+  <div class="deep">
+    <figure><img loading="lazy" width="324" height="540" src="img/kamal.webp" alt="The time above a glowing lotus lamp"><figcaption>Kamal</figcaption></figure>
+    <figure><img loading="lazy" width="324" height="540" src="img/himalaya.webp" alt="The time behind snow peaks"><figcaption>Himalaya</figcaption></figure>
+    <figure><img loading="lazy" width="324" height="540" src="img/ghat.webp" alt="The time behind temple spires"><figcaption>Ghat</figcaption></figure>
+    <figure><img loading="lazy" width="324" height="540" src="img/sheher.webp" alt="The time behind city towers"><figcaption>Sheher</figcaption></figure>
+  </div>
+  <div class="glass make"><h3>Build your own</h3><p>Fix the edges with a brush, choose the font, colour, size and height, and keep the photo or go black behind it. The cutout is made on your phone and the photo is not uploaded.</p></div>
+</section>
+<section class="open">
+  <img loading="lazy" class="glass" width="270" height="570" src="img/opening.webp" alt="A closed lotus lamp opens, its flame lights, and the app appears">
+  <div><h2>It opens like a lamp being lit</h2><p>The petals part, the flame rises, and the app appears from its light. Tap to skip it, or turn it off in Settings.</p></div>
+</section>
+<section>
+  <h2>29 clocks, drawn for Jyot</h2>
   <p>Twelve colours, any size, top, middle or bottom. Turn on Hindi numerals and even the date changes.</p>
   <div class="rail" id="rail" tabindex="0" aria-label="Clock designs"></div>
 </section>
@@ -96,8 +117,10 @@ footer{padding-block:28px 48px;color:var(--soft)}
 <section>
   <h2>Questions</h2>
   <details><summary>Will it work on my phone?</summary><p>It is built for Android 5 and newer, on LCD or AMOLED. Some makers block background apps hard. If yours does, Jyot notices and shows you which switch to change.</p></details>
+  <details><summary>The clock does not show. What now?</summary><p>In Jyot, open Settings, then "Clock not showing?". It lists what happened at your last locks. You can also copy a report there and send it through <a href="https://github.com/amit-tiwari26/jyot/issues/new">GitHub</a>. While charging, the screen saver route in the same place works even where the lock screen is blocked.</p></details>
   <details><summary>Is there an iPhone version?</summary><p>No. Apple does not let any app show a clock after the iPhone is locked.</p></details>
   <details><summary>Can it see my messages?</summary><p>No. Jyot does not ask for notification, SMS or accessibility access, and it has no internet permission.</p></details>
+  <details><summary>How does the photo cutout work without internet?</summary><p>It uses Google's ML Kit, which runs on the phone. Google Play services fetches that tool once, the first time you use it. It needs Android 7; on older phones you paint the cutout by hand.</p></details>
 </section>
 </main>
 <footer><a href="https://github.com/amit-tiwari26/jyot">Source code on GitHub</a>, MIT licence.</footer>

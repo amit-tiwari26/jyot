@@ -31,6 +31,8 @@ public class AodActivity extends Activity implements SensorEventListener {
     static AodActivity current;
 
     boolean preview, lit;
+    /** True once the clock was really in front with the screen on, not merely created. */
+    boolean seen;
     /** Whether a lock screen was underneath when the clock opened. */
     boolean overLock;
     private FaceView face;
@@ -59,6 +61,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         w.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (App.simulateHidden() && Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); w.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED); }
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.buttonBrightness = 0f;
         lp.preferredRefreshRate = 60f; // no reason to run a clock at 90 or 120 Hz
@@ -111,8 +114,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         int timer = P.i(P.TIMER, 0);
         if (!preview && timer > 0) h.postDelayed(this::sleep, timer * 60_000L);
         AodService.clearShow(this);
-        if (!preview) { P.set(P.BLOCKED, false); P.set(P.WAKE_FAILED, false); }
-        P.set(P.SEEN, P.b(P.SEEN, false) || !preview);
+        arrived();
     }
 
     /** A gentle curve: the lower half of the slider covers only the darkest levels. */
@@ -145,7 +147,18 @@ public class AodActivity extends Activity implements SensorEventListener {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { hideBars(); arrived(); } }
+
+    /** The window gains focus only when nothing, such as the lock screen, is in front of it. */
+    private void arrived() {
+        if (preview || current != this || !hasWindowFocus()) return;
+        if (!pm.isInteractive()) { h.postDelayed(this::arrived, 250); return; } // the screen is still turning on
+        seen = true;
+        AodService.arrived();
+        if (P.b(P.BLOCKED, false)) P.set(P.BLOCKED, false);
+        if (P.b(P.WAKE_FAILED, false)) P.set(P.WAKE_FAILED, false);
+        if (!P.b(P.SEEN, false)) P.set(P.SEEN, true);
+    }
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {

@@ -7,9 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -36,7 +34,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,7 +48,8 @@ public class MainActivity extends Activity {
     private int tab, top, bottom;
     private final ArrayList<FaceView> clocks = new ArrayList<>();
     private String filter = "All";
-    private boolean resumed;
+    private boolean resumed, fresh;
+    private Intro intro;
 
     @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle b) {
@@ -61,9 +59,29 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
-        build();
-        AodService.sync(this);
+        fresh = true;
+        if (b == null && Intro.wanted()) intro = new Intro(this, this::revealed, this::introDone);
+        if (intro == null) build();
+        else {
+            root = new FrameLayout(this);
+            root.addView(intro, new FrameLayout.LayoutParams(-1, -1));
+            setContentView(root);
+            intro.hold(this::prepare);
+        }
+        new Thread(() -> Depth.load(getApplicationContext())).start();
     }
+
+    /** The closed lamp is on screen: build the app behind it, let it draw once, then set the lamp in motion. */
+    private void prepare() {
+        if (intro == null || isDestroyed()) return;
+        build();
+        Intro i = intro;
+        i.postOnAnimation(() -> i.postOnAnimation(i::play));
+    }
+
+    /** The lamp's light has started to open: bring the page up inside it. */
+    private void revealed() { if (pages[tab] != null) stagger(pages[tab]); }
+    private void introDone() { if (intro != null) { root.removeView(intro); intro = null; } if (resumed) back.start(); }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
 
@@ -95,6 +113,10 @@ public class MainActivity extends Activity {
             for (View p : pages) if (p != null) pad(p);
             return in;
         });
+        if (intro != null) {
+            if (intro.getParent() != null) ((ViewGroup) intro.getParent()).removeView(intro);
+            root.addView(intro, new FrameLayout.LayoutParams(-1, -1));
+        }
         setContentView(root);
         bars();
         for (int i = 0; i < 4; i++) pages[i] = null;
@@ -102,7 +124,7 @@ public class MainActivity extends Activity {
         int t = tab;
         tab = -1;
         show(t);
-        if (resumed) back.start();
+        if (resumed && intro == null) back.start();
     }
 
     @SuppressWarnings("deprecation")
@@ -132,7 +154,7 @@ public class MainActivity extends Activity {
         int y = scrollY[t];
         stage.addView(v, new FrameLayout.LayoutParams(-1, -1));
         v.post(() -> v.scrollTo(0, y));
-        if (old == null) { stagger(v); return; }
+        if (old == null) { if (intro == null) stagger(v); return; }
         scrollY[indexOf(old)] = old.getScrollY();
         float dx = Ui.dp(36) * (right ? 1 : -1);
         old.animate().alpha(0).translationX(-dx).setDuration(170).withEndAction(() -> { stage.removeView(old); forget(old); }).start();
@@ -245,11 +267,13 @@ public class MainActivity extends Activity {
         c.addView(hero);
 
         if (on && P.b(P.BLOCKED, false)) warn(c, "Your phone blocked the clock", "The screen went off, but this phone does not let new apps open over the lock screen until you allow it. Do the steps below once, then lock your phone to test. This message goes away when the clock appears.");
+        String why = on ? AodService.whyNot(this) : null;
+        if (why != null) warn(c, "The clock is resting", "It will not open right now because " + why + ". You can change this in Settings.");
         if (on && P.b(P.SLOW_LOCK, false)) {
             Ui.Pane p = warn(c, "Your phone locks too slowly", "Jyot waits for the phone to lock, so nobody can get in behind the clock. In Security, open the settings beside Screen lock and set \"Lock after screen timeout\" to Immediately.");
             p.addView(Ui.button(this, "Open security settings", true, () -> Setup.open(this, new Intent(Settings.ACTION_SECURITY_SETTINGS))), margin(Ui.lp(-1, -2, 0), 16));
         }
-        if (!ready || P.b(P.BLOCKED, false) || Setup.maker() != null && !P.b(P.OEM_DONE, false)) setup(c, ready ? "One more thing" : "Finish setup");
+        if (!ready || P.b(P.BLOCKED, false) || Setup.maker() != null && !P.b(P.SEEN, false)) setup(c, ready ? "One more thing" : "Finish setup");
 
         Ui.Pane br = Ui.card(this);
         br.addView(head("Dim after"));
@@ -334,18 +358,28 @@ public class MainActivity extends Activity {
 
     private static LinearLayout.LayoutParams margin(LinearLayout.LayoutParams p, int m) { p.topMargin = Ui.dp(m); return p; }
 
+    private void studio() { startActivity(new Intent(this, Studio.class)); }
     private void preview() { startActivity(new Intent(this, AodActivity.class).putExtra(AodActivity.PREVIEW, true)); }
 
     // ---- Clocks ------------------------------------------------------------------------------
 
     private void gallery(LinearLayout c) {
         title(c, "Clocks", "Tap to use one. Hold to see it full screen.");
-        String[] tags = {"All", "Bold", "Minimal", "Analog", "Desi", "Info"};
+        String[] tags = {"All", "Depth", "Bold", "Minimal", "Analog", "Desi", "Info"};
         int at = 0;
         for (int i = 0; i < tags.length; i++) if (tags[i].equals(filter)) at = i;
         Ui.Seg seg = new Ui.Seg(this, tags, at, i -> { filter = tags[i]; stage.postDelayed(this::again, 330); });
         Ui.top(seg, 18);
         c.addView(seg);
+
+        if ("All".equals(filter) || "Depth".equals(filter)) {
+            Ui.Pane d = Ui.card(this);
+            d.addView(head("Build your own depth clock"));
+            d.addView(body("Pick a photo. Jyot lifts the person or thing out of it, and the time goes behind them."), margin(Ui.lp(-1, -2, 0), 6));
+            d.addView(Ui.button(this, Depth.photoFile(this).exists() ? "Open the depth studio" : "Pick a photo", true, this::studio), margin(Ui.lp(-1, -2, 0), 14));
+            Ui.top(d, 16);
+            c.addView(d);
+        }
 
         int w = getResources().getDisplayMetrics().widthPixels - 2 * side(), gap = Ui.dp(14);
         int n = Math.max(2, Math.min(4, w / Ui.dp(180))), cw = (w - gap * (n - 1)) / n;
@@ -357,17 +391,30 @@ public class MainActivity extends Activity {
             if (k++ % n == 0) { row = new LinearLayout(this); row.setClipChildren(false); Ui.top(row, 16); c.addView(row); }
             Tile t = new Tile(this, f);
             tiles.add(t);
+            t.face.later = tiles.size() > 2 * n;
             LinearLayout.LayoutParams p = Ui.lp(cw, -2, 0);
             if (k % n != 1) p.leftMargin = gap;
             t.face.setLayoutParams(Ui.lp(-1, Math.round(cw * 1.22f), 0));
             t.setOnClickListener(v -> {
                 Ui.tap(v);
+                if ("depth".equals(f.id) && !Depth.photoFile(this).exists()) { studio(); return; }
                 P.set(P.FACE, f.id);
                 for (Tile x : tiles) x.sel(x == t);
             });
             t.setOnLongClickListener(v -> { P.set(P.FACE, f.id); for (Tile x : tiles) x.sel(x == t); preview(); return true; });
             row.addView(t, p);
         }
+        // One clock per frame after the page is up, so opening this tab never stutters.
+        stage.postDelayed(new Runnable() {
+            int i = 0;
+            @Override public void run() {
+                while (i < tiles.size() && !tiles.get(i).face.later) i++;
+                if (i == tiles.size()) return;
+                tiles.get(i).face.later = false;
+                tiles.get(i).face.invalidate();
+                stage.postOnAnimation(this);
+            }
+        }, 260);
     }
 
     private class Tile extends LinearLayout {
@@ -466,11 +513,16 @@ public class MainActivity extends Activity {
         c.addView(col);
 
         Ui.Pane lay = Ui.card(this);
-        lay.addView(head("Size"));
-        lay.addView(new Ui.Slide(this, "Clock size", 60, 112, P.i(P.SIZE, 100), v -> { P.set(P.SIZE, v); redraw(); }), margin(Ui.lp(-1, -2, 0), 4));
-        lay.addView(head("Position"), margin(Ui.lp(-1, -2, 0), 14));
-        lay.addView(seg(P.POS, 1, "Top", "Middle", "Bottom"), margin(Ui.lp(-1, -2, 0), 10));
-        lay.addView(head("Hour format"), margin(Ui.lp(-1, -2, 0), 20));
+        if (face.scene == null) {
+            lay.addView(head("Size"));
+            lay.addView(new Ui.Slide(this, "Clock size", 60, 112, P.i(P.SIZE, 100), v -> { P.set(P.SIZE, v); redraw(); }), margin(Ui.lp(-1, -2, 0), 4));
+            lay.addView(head("Position"), margin(Ui.lp(-1, -2, 0), 14));
+            lay.addView(seg(P.POS, 1, "Top", "Middle", "Bottom"), margin(Ui.lp(-1, -2, 0), 10));
+        } else if ("depth".equals(face.id)) {
+            lay.addView(head("Your depth clock"));
+            lay.addView(Ui.button(this, "Open the depth studio", false, this::studio), margin(Ui.lp(-1, -2, 0), 12));
+        }
+        lay.addView(head("Hour format"), lay.getChildCount() == 0 ? Ui.lp(-1, -2, 0) : margin(Ui.lp(-1, -2, 0), 20));
         lay.addView(seg(P.CLOCK, 0, "Same as phone", "12-hour", "24-hour"), margin(Ui.lp(-1, -2, 0), 10));
         Ui.top(lay, 16);
         c.addView(lay);
@@ -611,11 +663,31 @@ public class MainActivity extends Activity {
         gl.addView(head("Liquid glass"));
         gl.addView(new Ui.Seg(this, new String[]{"Auto", "Lite", "Smooth", "Full"}, P.i(P.GLASS, 0), i -> { P.set(P.GLASS, i); scrollY[3] = pages[3].getScrollY(); stage.postDelayed(this::fade, 420); }), margin(Ui.lp(-1, -2, 0), 12));
         gl.addView(body("Auto picks what this phone runs smoothly. Choose Lite if the app ever feels slow."), margin(Ui.lp(-1, -2, 0), 8));
+        toggle(gl, "Opening animation", "The lamp that lights when Jyot opens", P.INTRO, true, null);
         th.addView(gl);
         Ui.top(th, 16);
         c.addView(th);
 
         setup(c, "Permissions");
+
+        Ui.Pane sv = Ui.card(this);
+        sv.addView(head("Clock on the charger"));
+        sv.addView(body("Android can open Jyot by itself as the phone's screen saver, even on phones that block apps on the lock screen. Pick Jyot in the list, and set it to start while charging."), margin(Ui.lp(-1, -2, 0), 6));
+        sv.addView(Ui.button(this, "Open screen saver settings", false, () -> Setup.open(this, new Intent(Settings.ACTION_DREAM_SETTINGS), new Intent(Settings.ACTION_DISPLAY_SETTINGS))), margin(Ui.lp(-1, -2, 0), 14));
+        Ui.top(sv, 16);
+        c.addView(sv);
+
+        Ui.Pane rp2 = Ui.card(this);
+        rp2.addView(head("Clock not showing?"));
+        String notes = P.s(P.NOTES, "");
+        rp2.addView(body(notes.isEmpty() ? "Turn Jyot on and lock your phone once. What happened will be listed here." : "Last time: " + notes.split("\n")[0].replaceFirst("^.*?  ", "") + "."), margin(Ui.lp(-1, -2, 0), 6));
+        rp2.addView(body("The report has your phone model, Android version, Jyot's settings and its last results. It stays on this phone until you paste it somewhere."), margin(Ui.lp(-1, -2, 0), 8));
+        rp2.addView(Ui.button(this, "Copy report", false, () -> {
+            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Jyot report", Setup.report(this)));
+            toast("Report copied");
+        }), margin(Ui.lp(-1, -2, 0), 14));
+        Ui.top(rp2, 16);
+        c.addView(rp2);
 
         Ui.Pane ab = Ui.card(this);
         ab.addView(head("About Jyot"));
@@ -680,7 +752,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(q, res, i);
         if (q != 7 || res != RESULT_OK || i == null || i.getData() == null) return;
         Uri u = i.getData();
-        int max = Math.min(1600, Math.max(getResources().getDisplayMetrics().heightPixels, 1280));
+        int max = Pics.max(this);
         new Thread(() -> {
             boolean ok = savePhoto(u, max);
             runOnUiThread(() -> {
@@ -693,30 +765,10 @@ public class MainActivity extends Activity {
     }
 
     private boolean savePhoto(Uri u, int max) {
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            try (InputStream s = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(s, null, o); }
-            if (o.outWidth <= 0) return false;
-            int big = Math.max(o.outWidth, o.outHeight);
-            o.inSampleSize = 1;
-            while (big / (o.inSampleSize * 2) >= max) o.inSampleSize *= 2;
-            o.inJustDecodeBounds = false;
-            Bitmap b;
-            try (InputStream s = getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(s, null, o); }
-            if (b == null) return false;
-            int deg = 0;
-            if (Build.VERSION.SDK_INT >= 24) try (InputStream s = getContentResolver().openInputStream(u)) {
-                int t = new android.media.ExifInterface(s).getAttributeInt("Orientation", 1);
-                deg = t == 6 ? 90 : t == 3 ? 180 : t == 8 ? 270 : 0;
-            } catch (IOException ignored) { }
-            float k = Math.min(1, max / (float) Math.max(b.getWidth(), b.getHeight()));
-            Matrix m = new Matrix();
-            m.postScale(k, k);
-            m.postRotate(deg);
-            b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-            try (FileOutputStream f = new FileOutputStream(FaceView.photoFile(this))) { return b.compress(Bitmap.CompressFormat.JPEG, 88, f); }
-        } catch (IOException | RuntimeException | OutOfMemoryError e) { return false; }
+        Bitmap b = Pics.open(this, u, max);
+        if (b == null) return false;
+        try (FileOutputStream f = new FileOutputStream(FaceView.photoFile(this))) { return b.compress(Bitmap.CompressFormat.JPEG, 88, f); }
+        catch (IOException e) { return false; }
     }
 
     private final BroadcastReceiver tick = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { redraw(); } };
@@ -729,15 +781,16 @@ public class MainActivity extends Activity {
         f.addAction(Intent.ACTION_POWER_CONNECTED);
         f.addAction(Intent.ACTION_POWER_DISCONNECTED);
         registerReceiver(tick, f);
-        back.start();
+        if (intro == null) back.start();
         AodService.sync(this);
-        again(); // permissions may have changed while the user was in system settings
+        if (!fresh && pages[tab] != null) again(); // permissions may have changed while the user was in system settings
+        fresh = false;
     }
 
     @Override protected void onPause() {
         super.onPause();
         resumed = false;
-        back.stop();
+        if (back != null) back.stop();
         unregisterReceiver(tick);
     }
 
@@ -746,11 +799,12 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(android.content.res.Configuration n) {
         super.onConfigurationChanged(n);
         Ui.d = getResources().getDisplayMetrics().density;
+        intro = null; // turning the phone ends the opening
         build();
     }
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (tab != 0) { nav.pick(0, true); show(0); } else super.onBackPressed();
+        if (tab != 0 && nav != null) { nav.pick(0, true); show(0); } else super.onBackPressed();
     }
 }

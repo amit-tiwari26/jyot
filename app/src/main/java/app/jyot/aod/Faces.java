@@ -18,7 +18,7 @@ final class Faces {
         final String id, name, tag;
         final float h;
         final Draw body;
-        Draw back;
+        Draw back, scene;
         boolean ownDate, ownBatt, seconds, hindi;
         Face(String id, String name, String tag, float h, Draw body) { this.id = id; this.name = name; this.tag = tag; this.h = h; this.body = body; }
         Face date() { ownDate = true; return this; }
@@ -26,6 +26,8 @@ final class Faces {
         Face secs() { seconds = true; return this; }
         Face hi() { hindi = true; return this; }
         Face back(Draw d) { back = d; return this; }
+        /** A face that paints the whole screen itself, clock included. */
+        static Face scene(String id, String name, Draw d) { Face f = new Face(id, name, "Depth", 100, null); f.scene = d; return f; }
     }
 
     static final int[][] COLORS = {
@@ -37,6 +39,11 @@ final class Faces {
     static final Paint.Align C = Paint.Align.CENTER, L = Paint.Align.LEFT, R = Paint.Align.RIGHT;
 
     static final Face[] ALL = {
+            Face.scene("depth", "Your photo, in depth", Depth::own),
+            Face.scene("kamal", "Kamal", Depth::kamal),
+            Face.scene("himalaya", "Himalaya", Depth::himalaya),
+            Face.scene("ghat", "Ghat", Depth::ghat),
+            Face.scene("sheher", "Sheher", Depth::sheher),
             new Face("diya", "Diya", "Desi", 214, Faces::diya),
             new Face("pillar", "Pillar", "Bold", 322, Faces::pillar),
             new Face("drop", "Boond", "Info", 250, Faces::drop).batt(),
@@ -65,7 +72,7 @@ final class Faces {
 
     static Face byId(String id) {
         for (Face f : ALL) if (f.id.equals(id)) return f;
-        return ALL[0];
+        return ALL[5]; // Diya
     }
 
     // ---- faces -------------------------------------------------------------------------------

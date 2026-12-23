@@ -40,9 +40,34 @@ final class Setup {
         if (Build.VERSION.SDK_INT >= 34 && !((NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent())
             l.add(new Step("Full-screen notifications", "A second way for the clock to open when the phone blocks the first.", false, true, () -> open(a,
                     new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg(a)), new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()))));
+        if (is("xiaomi", "redmi", "poco")) {
+            // Xiaomi keeps these two apart from Android's own permissions, but does say whether they are on.
+            Boolean lock = miui(a, 10020), pop = miui(a, 10021);
+            if (lock != null) l.add(new Step("Show on Lock screen", "Xiaomi's own switch. Without it the clock opens behind the lock screen. Open Other permissions and allow it.", lock, true, () -> maker(a)));
+            if (pop != null) l.add(new Step("Open windows in the background", "Also in Other permissions: Display pop-up windows while running in the background.", pop, true, () -> maker(a)));
+        }
         String[] m = maker();
-        if (m != null) l.add(new Step(m[0], m[1], P.b(P.OEM_DONE, false) && !P.b(P.BLOCKED, false), false, () -> { P.set(P.OEM_DONE, true); maker(a); }));
+        if (m != null) l.add(new Step(m[0], m[1], P.b(P.OEM_DONE, false) && P.b(P.SEEN, false) && !P.b(P.BLOCKED, false), false, () -> { P.set(P.OEM_DONE, true); maker(a); }));
         return l;
+    }
+
+    /** Whether one of Xiaomi's private switches is on, or null when this phone does not say. */
+    private static Boolean miui(Context c, int op) {
+        try {
+            Object o = c.getSystemService(Context.APP_OPS_SERVICE);
+            Object r = android.app.AppOpsManager.class.getMethod("checkOpNoThrow", int.class, int.class, String.class).invoke(o, op, android.os.Process.myUid(), c.getPackageName());
+            return (Integer) r == android.app.AppOpsManager.MODE_ALLOWED;
+        } catch (Exception | LinkageError e) { return null; }
+    }
+
+    static String report(Activity a) {
+        StringBuilder b = new StringBuilder("Jyot ").append(BuildConfig.VERSION_NAME).append("\n").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(", Android ").append(Build.VERSION.RELEASE).append(" (").append(Build.DISPLAY).append(")\n");
+        b.append("On: ").append(P.on()).append(", clock: ").append(P.s(P.FACE, "diya")).append(", blocked: ").append(P.b(P.BLOCKED, false)).append(", ever shown: ").append(P.b(P.SEEN, false)).append("\n");
+        for (Step s : steps(a)) b.append(s.done ? "[x] " : "[ ] ").append(s.title).append("\n");
+        String why = AodService.whyNot(a);
+        if (why != null) b.append("Resting because ").append(why).append("\n");
+        return b.append("\n").append(P.s(P.NOTES, "No results yet")).toString();
     }
 
     static boolean ready(Activity a) {

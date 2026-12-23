@@ -16,6 +16,7 @@ public class FaceView extends View {
     String fixed;          // a face id, or null for the user's current choice
     boolean live;          // true only on the real always-on screen
     boolean compact;       // gallery tiles: leave out the footer
+    boolean later;         // a gallery tile below the fold, waiting its turn to be painted
     Moment at;             // tests can pin the time
     private final Pen pen = new Pen();
     private final Paint ph = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -46,6 +47,7 @@ public class FaceView extends View {
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
         c.drawColor(Color.BLACK);
+        if (later) return;
 
         // Faces are designed on a 360-unit-wide sheet. Wide screens (tablets, foldables, landscape) scale by height.
         float k = Math.min(w / 360f, h / (compact ? 440f : 600f));
@@ -54,6 +56,22 @@ public class FaceView extends View {
         c.scale(k, k);
         pen.c = c; pen.t = t; pen.W = W; pen.H = H;
         pen.photo = "photo".equals(f.id) ? photo(getContext()) : null;
+        if (f.scene != null) {
+            if (compact) { // a small tile shows the part of the scene around the clock, not a squashed one
+                c.restore(); c.save();
+                float z = w / 360f;
+                c.scale(z, z);
+                pen.W = 360; pen.H = 760;
+                c.translate(0, -Math.max(0, Math.min(70, 760 - h / z)));
+            }
+            pen.full = !compact;
+            pen.dx = live ? (float) Math.sin(t.m * 0.7) * 5 : 0;
+            pen.dy = live ? (float) Math.cos(t.m * 0.5) * 7 : 0;
+            if ("depth".equals(f.id)) Depth.load(getContext());
+            f.scene.draw(pen);
+            c.restore();
+            return;
+        }
         if (f.back != null) { c.save(); f.back.draw(pen); c.restore(); }
 
         float foot = compact ? 0 : footer(t, f, false, 0);

@@ -16,7 +16,8 @@ final class P {
             NIGHT_TO = "nightTo", MIN_BATT = "minBatt", POCKET = "pocket", WAKE = "wake", POWER = "power",
             THEME = "theme", GLASS = "glass", OEM_DONE = "oemDone", BLOCKED = "blocked",
             SLOW_LOCK = "slowLock", S_MIN = "sessMin", S_DROP = "sessDrop", SEEN = "seen",
-            WAKE_FIRST = "wakeFirst", WAKE_FAILED = "wakeFailed", DIM_AFTER = "dimAfter", BRIGHT_OPEN = "brightOpen", WELCOMED = "welcomed";
+            WAKE_FIRST = "wakeFirst", WAKE_FAILED = "wakeFailed", DIM_AFTER = "dimAfter", BRIGHT_OPEN = "brightOpen", WELCOMED = "welcomed",
+            NOTES = "notes", INTRO = "intro", D_FONT = "depthFont", D_SIZE = "depthSize", D_Y = "depthY", D_BACK = "depthBack", D_CLOCK = "depthClock", D_DOWN = "depthDown";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
     static int i(String k, int d) { return sp.getInt(k, d); }

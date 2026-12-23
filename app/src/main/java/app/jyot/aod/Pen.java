@@ -16,6 +16,8 @@ final class Pen {
     Moment t;
     float W, H;
     Bitmap photo;
+    float dx, dy;  // the minute-by-minute drift, for faces that fill the screen
+    boolean full;  // false in small gallery tiles
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.FILTER_BITMAP_FLAG);
     final RectF r = new RectF();
     private final Rect box = new Rect();
