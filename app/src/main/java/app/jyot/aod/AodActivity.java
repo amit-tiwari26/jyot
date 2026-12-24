@@ -38,7 +38,8 @@ public class AodActivity extends Activity implements SensorEventListener {
     private FaceView face;
     private final Handler h = new Handler(Looper.getMainLooper());
     private PowerManager pm;
-    private PowerManager.WakeLock pocket;
+    private PowerManager.WakeLock pocket, awake;
+    private float lux = -1;
     private GestureDetector taps;
     private SensorManager sensors;
     private float lightFactor = 1f;
@@ -96,10 +97,26 @@ public class AodActivity extends Activity implements SensorEventListener {
         begin();
     }
 
+    /** Really on the screen, as opposed to created and stopped. */
+    boolean up() { return !stopped && pm.isInteractive(); }
+
+    /** Several makers time the screen out over the lock screen although the window asks them not to. This asks twice. */
+    @SuppressWarnings("deprecation")
+    private void awake(boolean on) {
+        if (preview) return;
+        try {
+            if (on) {
+                if (awake == null) { awake = pm.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "jyot:clock"); awake.setReferenceCounted(false); }
+                awake.acquire(12 * 3600_000L);
+            } else if (awake != null && awake.isHeld()) awake.release();
+        } catch (RuntimeException e) { android.util.Log.w("Jyot", "no screen lock", e); }
+    }
+
     private void begin() {
         overLock = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked();
         App.log("clock shown preview=" + preview + " locked=" + overLock);
         lit = true;
+        awake(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         startAt = SystemClock.elapsedRealtime();
         int[] bt = AodService.battery(this);
@@ -112,7 +129,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         bright();
         if (after > 0) h.postDelayed(this::fade, after * 1000L);
         int timer = P.i(P.TIMER, 0);
-        if (!preview && timer > 0) h.postDelayed(this::sleep, timer * 60_000L);
+        if (!preview && timer > 0) h.postDelayed(() -> { P.set(P.DARK, true); sleep(); }, timer * 60_000L);
         AodService.clearShow(this);
         arrived();
     }
@@ -156,7 +173,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         seen = true;
         AodService.arrived();
         if (P.b(P.BLOCKED, false)) P.set(P.BLOCKED, false);
-        if (P.b(P.WAKE_FAILED, false)) P.set(P.WAKE_FAILED, false);
         if (!P.b(P.SEEN, false)) P.set(P.SEEN, true);
     }
 
@@ -179,32 +195,60 @@ public class AodActivity extends Activity implements SensorEventListener {
         f.addAction(Intent.ACTION_BATTERY_CHANGED);
         registerReceiver(tick, f);
         Sensor l = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
-        if (l != null && P.b(P.AUTODIM, true)) sensors.registerListener(this, l, SensorManager.SENSOR_DELAY_NORMAL);
+        if (l != null) sensors.registerListener(this, l, SensorManager.SENSOR_DELAY_NORMAL);
         face.refresh();
-        if (!preview && P.b(P.POCKET, true)) h.postDelayed(this::armPocket, 900);
+        if (lit) awake(true);
+        if (!preview && P.pocket()) h.postDelayed(this::armPocket, 900);
     }
 
-    /** Lets the phone cut the backlight completely while something covers the proximity sensor. */
+    /**
+     * Lets the phone cut the backlight completely while something covers the proximity sensor. Only once that sensor
+     * has said "clear", because on some phones it is a guess that can be stuck on "covered" and would black out the clock.
+     */
     private void armPocket() {
-        if (stopped || pocket != null || !pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return;
-        pocket = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "jyot:pocket");
-        pocket.setReferenceCounted(false);
-        pocket.acquire(12 * 3600_000L);
+        Sensor s = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        if (stopped || s == null || !pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return;
+        sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL);
     }
+
+    private void near(boolean covered) {
+        if (stopped || preview) return;
+        if (!covered) {
+            h.removeCallbacks(doubt);
+            if (pocket != null) return;
+            pocket = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "jyot:pocket");
+            pocket.setReferenceCounted(false);
+            pocket.acquire(12 * 3600_000L);
+        } else if (pocket != null) h.postDelayed(doubt, 2500);
+    }
+
+    /** "Covered" while light still reaches the front of the phone: the sensor is wrong, so stop trusting it. */
+    private final Runnable doubt = () -> {
+        if (stopped || pocket == null || lux < 12) return;
+        App.note("proximity sensor is unreliable, no longer used");
+        P.set(P.POCKET, false);
+        if (pocket.isHeld()) pocket.release();
+        pocket = null;
+    };
 
     @Override protected void onStop() {
         super.onStop();
         stopped = true;
         try { unregisterReceiver(tick); } catch (IllegalArgumentException ignored) { }
         if (sensors != null) sensors.unregisterListener(this);
+        h.removeCallbacks(doubt);
         if (pocket != null) { if (pocket.isHeld()) pocket.release(); pocket = null; }
+        awake(false);
         // A call, an alarm or the camera has taken over. A brief stop while the screen is still
         // turning on is normal on some phones, so only leave if it lasts.
         h.postDelayed(() -> { if (stopped && pm.isInteractive()) leave(); }, 700);
     }
 
     @Override public void onSensorChanged(SensorEvent e) {
-        float lux = e.values[0], want = lux < 2 ? 0.45f : lux < 15 ? 0.75f : lux < 200 ? 1f : lux < 1500 ? 2f : 4f;
+        if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) { near(e.values[0] < Math.min(5f, e.sensor.getMaximumRange())); return; }
+        lux = e.values[0];
+        if (!P.b(P.AUTODIM, true)) return;
+        float want = lux < 2 ? 0.45f : lux < 15 ? 0.75f : lux < 200 ? 1f : lux < 1500 ? 2f : 4f;
         if (want == lightFactor) return;
         lightFactor = want;
         if (lit) bright();
@@ -217,6 +261,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         if (!lit) return;
         App.log("clock sleeps");
         lit = false;
+        awake(false);
         face.animate().alpha(0f).setDuration(500).start();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         bright();
@@ -240,6 +285,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         if (!preview) record();
         if (dimming != null) dimming.cancel();
         h.removeCallbacksAndMessages(null);
+        awake(false);
         finish();
         overridePendingTransition(0, 0);
     }

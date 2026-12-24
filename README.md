@@ -21,7 +21,19 @@ Want updates by themselves? [Add Jyot to Obtainium](https://apps.obtainium.imran
 
 | Opening | Home | Clocks | Style |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/img/opening.webp" width="190" alt="A closed lotus lamp opens, its flame lights, and the app appears"> | <img src="docs/img/app-home.webp" width="190" alt="Home screen"> | <img src="docs/img/app-clocks.webp" width="190" alt="Clock gallery"> | <img src="docs/img/app-style.webp" width="190" alt="Style screen"> |
+| <img src="docs/img/opening.webp" width="190" alt="Clocks light up, a hero brings a lamp, it catches fire and the app opens from its light"> | <img src="docs/img/app-home.webp" width="190" alt="Home screen"> | <img src="docs/img/app-clocks.webp" width="190" alt="Clock gallery"> | <img src="docs/img/app-style.webp" width="190" alt="Style screen"> |
+
+## Anime clocks
+
+Seven original characters made for Jyot, each standing in front of the time, and one clock with the whole crew.
+
+| Roshan | Toli | Samar | Agnika |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/roshan.webp" width="190" alt="The time behind Roshan, who carries a lit lamp"> | <img src="docs/img/toli.webp" width="190" alt="The whole crew on a hill against the sun"> | <img src="docs/img/samar.webp" width="190" alt="The time behind Samar, a young sailor"> | <img src="docs/img/agnika.webp" width="190" alt="The time behind Agnika, a swordswoman"> |
+
+| Megh | Gopu | Chandrika | Vajra |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/megh.webp" width="190" alt="The time behind Megh in a storm"> | <img src="docs/img/gopu.webp" width="190" alt="The time behind Gopu with his kite"> | <img src="docs/img/chandrika.webp" width="190" alt="The time behind Chandrika and a blue moon"> | <img src="docs/img/vajra.webp" width="190" alt="The time behind Vajra, a guardian robot"> |
 
 ## Depth clocks
 
@@ -35,12 +47,13 @@ The time stands behind something real. Four scenes are drawn in, and you can bui
 
 ## What you get
 
-- 29 original clocks in 12 colours, with size, position, seconds and Hindi numerals
+- 37 original clocks in 12 colours, with size, position, seconds and Hindi numerals
 - Date and battery under the clock
 - Your own words or photo behind the time
 - Opens bright, then dims after 30 seconds, 5 minutes, 10 minutes or never
 - Liquid glass interface with 7 themes. It adjusts its effects to the phone's strength
-- Stops at low battery, on a timer, during quiet hours, or when the phone is in a pocket
+- Stops at low battery, on a timer, during quiet hours, or when the phone is in a pocket (that last one starts off on OPPO, realme, OnePlus and vivo, whose sensor is often unreliable)
+- Comes back by itself if the phone closes it, and tries again at every lock
 - Works as Android's own screen saver while charging, a route phone makers do not block
 
 ## Setup

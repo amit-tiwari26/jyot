@@ -328,7 +328,7 @@ public class MainActivity extends Activity {
             r.addView(tx, Ui.lp(0, -2, 1));
             if (s.done && s.needed) r.addView(new Tick(this), Ui.lp(Ui.dp(28), Ui.dp(28), 0));
             else {
-                Ui.Pane b = Ui.button(this, s.done || !s.needed ? "Open" : "Allow", !s.done, () -> { P.set(P.WAKE_FAILED, false); s.go.run(); });
+                Ui.Pane b = Ui.button(this, s.done || !s.needed ? "Open" : "Allow", !s.done, () -> { P.set(P.FAILS, 0); s.go.run(); });
                 b.setMinimumHeight(Ui.dp(44));
                 b.setContentDescription("Open " + s.title);
                 LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0);
@@ -365,7 +365,7 @@ public class MainActivity extends Activity {
 
     private void gallery(LinearLayout c) {
         title(c, "Clocks", "Tap to use one. Hold to see it full screen.");
-        String[] tags = {"All", "Depth", "Bold", "Minimal", "Analog", "Desi", "Info"};
+        String[] tags = {"All", "Anime", "Depth", "Bold", "Minimal", "Analog", "Desi", "Info"};
         int at = 0;
         for (int i = 0; i < tags.length; i++) if (tags[i].equals(filter)) at = i;
         Ui.Seg seg = new Ui.Seg(this, tags, at, i -> { filter = tags[i]; stage.postDelayed(this::again, 330); });
@@ -392,6 +392,7 @@ public class MainActivity extends Activity {
             Tile t = new Tile(this, f);
             tiles.add(t);
             t.face.later = tiles.size() > 2 * n;
+            if (f.scene != null) t.face.setLayerType(View.LAYER_TYPE_HARDWARE, null); // painted once, then only moved while scrolling
             LinearLayout.LayoutParams p = Ui.lp(cw, -2, 0);
             if (k % n != 1) p.leftMargin = gap;
             t.face.setLayoutParams(Ui.lp(-1, Math.round(cw * 1.22f), 0));
@@ -609,7 +610,7 @@ public class MainActivity extends Activity {
         w.addView(head("Stop when battery reaches"), margin(Ui.lp(-1, -2, 0), 20));
         w.addView(new Ui.Seg(this, new String[]{"Never", "10%", "15%", "20%", "30%"}, find(FLOORS, P.i(P.MIN_BATT, 15)), i -> P.set(P.MIN_BATT, FLOORS[i])), margin(Ui.lp(-1, -2, 0), 12));
         toggle(w, "Only while charging", "Turns your phone into a bedside clock", P.CHARGE_ONLY, false, null);
-        toggle(w, "Off in pocket or face down", "Cuts the backlight fully while the sensor is covered", P.POCKET, true, null);
+        toggle(w, "Off in pocket or face down", "Cuts the backlight fully while the sensor is covered", P.POCKET, P.pocket(), null);
         toggle(w, "Adjust to room light", "Dimmer in the dark, brighter outdoors", P.AUTODIM, true, null);
         toggle(w, "Quiet hours", "No clock while you sleep", P.NIGHT, false, null);
         LinearLayout hrs = Ui.row(this);
@@ -663,7 +664,7 @@ public class MainActivity extends Activity {
         gl.addView(head("Liquid glass"));
         gl.addView(new Ui.Seg(this, new String[]{"Auto", "Lite", "Smooth", "Full"}, P.i(P.GLASS, 0), i -> { P.set(P.GLASS, i); scrollY[3] = pages[3].getScrollY(); stage.postDelayed(this::fade, 420); }), margin(Ui.lp(-1, -2, 0), 12));
         gl.addView(body("Auto picks what this phone runs smoothly. Choose Lite if the app ever feels slow."), margin(Ui.lp(-1, -2, 0), 8));
-        toggle(gl, "Opening animation", "The lamp that lights when Jyot opens", P.INTRO, true, null);
+        toggle(gl, "Opening animation", "The clocks, the hero and the lamp that lights when Jyot opens", P.INTRO, true, null);
         th.addView(gl);
         Ui.top(th, 16);
         c.addView(th);

@@ -46,6 +46,11 @@ final class Setup {
             if (lock != null) l.add(new Step("Show on Lock screen", "Xiaomi's own switch. Without it the clock opens behind the lock screen. Open Other permissions and allow it.", lock, true, () -> maker(a)));
             if (pop != null) l.add(new Step("Open windows in the background", "Also in Other permissions: Display pop-up windows while running in the background.", pop, true, () -> maker(a)));
         }
+        if (is("vivo", "iqoo")) {
+            Boolean lock = vivo(a, "control_locked_screen_action"), pop = vivo(a, "start_bg_activity");
+            if (lock != null) l.add(new Step("Display on lock screen", "vivo's own switch, in Permissions. Without it the clock stays behind the lock screen.", lock, true, () -> maker(a)));
+            if (pop != null) l.add(new Step("Background pop-ups", "Also in Permissions. Without it the clock opens only just after you used Jyot.", pop, true, () -> maker(a)));
+        }
         String[] m = maker();
         if (m != null) l.add(new Step(m[0], m[1], P.b(P.OEM_DONE, false) && P.b(P.SEEN, false) && !P.b(P.BLOCKED, false), false, () -> { P.set(P.OEM_DONE, true); maker(a); }));
         return l;
@@ -60,10 +65,21 @@ final class Setup {
         } catch (Exception | LinkageError e) { return null; }
     }
 
+    /** The same for vivo: its permission manager answers with 0 for allowed. */
+    private static Boolean vivo(Context c, String table) {
+        try (android.database.Cursor q = c.getContentResolver().query(Uri.parse("content://com.vivo.permissionmanager.provider.permission/" + table), null, "pkgname = ?", new String[]{c.getPackageName()}, null)) {
+            if (q == null || !q.moveToFirst()) return null;
+            int i = q.getColumnIndex("currentstate");
+            return i < 0 ? null : q.getInt(i) == 0;
+        } catch (RuntimeException e) { return null; }
+    }
+
+    static boolean guessesProximity() { return is("oppo", "realme", "oneplus", "vivo", "iqoo"); }
+
     static String report(Activity a) {
         StringBuilder b = new StringBuilder("Jyot ").append(BuildConfig.VERSION_NAME).append("\n").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(", Android ").append(Build.VERSION.RELEASE).append(" (").append(Build.DISPLAY).append(")\n");
-        b.append("On: ").append(P.on()).append(", clock: ").append(P.s(P.FACE, "diya")).append(", blocked: ").append(P.b(P.BLOCKED, false)).append(", ever shown: ").append(P.b(P.SEEN, false)).append("\n");
+        b.append("On: ").append(P.on()).append(", clock: ").append(P.s(P.FACE, "diya")).append(", blocked: ").append(P.b(P.BLOCKED, false)).append(", ever shown: ").append(P.b(P.SEEN, false)).append(", route: ").append(P.i(P.ROUTE, 0)).append(", fails: ").append(P.i(P.FAILS, 0)).append(", service: ").append(AodService.alive).append("\n");
         for (Step s : steps(a)) b.append(s.done ? "[x] " : "[ ] ").append(s.title).append("\n");
         String why = AodService.whyNot(a);
         if (why != null) b.append("Resting because ").append(why).append("\n");

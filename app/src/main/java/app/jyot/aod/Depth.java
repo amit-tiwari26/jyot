@@ -46,7 +46,7 @@ final class Depth {
     static Typeface font(int i) { return i == 1 ? Type.tower : i == 2 ? Type.rozha : i == 3 ? Type.thin : Type.bold; }
 
     /** The time and date, between the two layers. top is in sheet units from the top of the screen. */
-    private static void clock(Pen p, float top, float cap, Typeface f, boolean stacked, int a, int b) {
+    static void clock(Pen p, float top, float cap, Typeface f, boolean stacked, int a, int b) {
         Moment t = p.t;
         float cx = p.W / 2 + p.dx;
         top += p.dy;

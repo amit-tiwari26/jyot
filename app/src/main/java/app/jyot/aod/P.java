@@ -16,7 +16,7 @@ final class P {
             NIGHT_TO = "nightTo", MIN_BATT = "minBatt", POCKET = "pocket", WAKE = "wake", POWER = "power",
             THEME = "theme", GLASS = "glass", OEM_DONE = "oemDone", BLOCKED = "blocked",
             SLOW_LOCK = "slowLock", S_MIN = "sessMin", S_DROP = "sessDrop", SEEN = "seen",
-            WAKE_FIRST = "wakeFirst", WAKE_FAILED = "wakeFailed", DIM_AFTER = "dimAfter", BRIGHT_OPEN = "brightOpen", WELCOMED = "welcomed",
+            ROUTE = "route", FAILS = "fails", FAILED_AT = "failedAt", DARK = "dark", DIM_AFTER = "dimAfter", BRIGHT_OPEN = "brightOpen", WELCOMED = "welcomed",
             NOTES = "notes", INTRO = "intro", D_FONT = "depthFont", D_SIZE = "depthSize", D_Y = "depthY", D_BACK = "depthBack", D_CLOCK = "depthClock", D_DOWN = "depthDown";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
@@ -25,6 +25,9 @@ final class P {
     static void set(String k, boolean v) { sp.edit().putBoolean(k, v).apply(); }
     static void set(String k, int v) { sp.edit().putInt(k, v).apply(); }
     static void set(String k, String v) { sp.edit().putString(k, v).apply(); }
+
+    /** Off by default where budget phones often have a guessed, not real, proximity sensor. */
+    static boolean pocket() { return b(POCKET, !Setup.guessesProximity()); }
 
     static boolean on() { return b(ON, false); }
     /** After dimming, and before it. */

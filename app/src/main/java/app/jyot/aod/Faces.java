@@ -38,8 +38,18 @@ final class Faces {
 
     static final Paint.Align C = Paint.Align.CENTER, L = Paint.Align.LEFT, R = Paint.Align.RIGHT;
 
+    private static Face anime(String id, String name, Draw d) { Face f = new Face(id, name, "Anime", 100, null); f.scene = d; return f; }
+
     static final Face[] ALL = {
             Face.scene("depth", "Your photo, in depth", Depth::own),
+            anime("roshan", "Roshan", Anime::roshan),
+            anime("toli", "Toli", Anime::toli),
+            anime("samar", "Samar", Anime::samar),
+            anime("agnika", "Agnika", Anime::agnika),
+            anime("megh", "Megh", Anime::megh),
+            anime("gopu", "Gopu", Anime::gopu),
+            anime("chandrika", "Chandrika", Anime::chandrika),
+            anime("vajra", "Vajra", Anime::vajra),
             Face.scene("kamal", "Kamal", Depth::kamal),
             Face.scene("himalaya", "Himalaya", Depth::himalaya),
             Face.scene("ghat", "Ghat", Depth::ghat),
@@ -72,7 +82,7 @@ final class Faces {
 
     static Face byId(String id) {
         for (Face f : ALL) if (f.id.equals(id)) return f;
-        return ALL[5]; // Diya
+        return byId("diya");
     }
 
     // ---- faces -------------------------------------------------------------------------------
